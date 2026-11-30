@@ -234,6 +234,9 @@ export default function HomeScreen() {
         <Text style={styles.listHeading}>
           My Tasks ({tasks.length})
         </Text>
+        <Text style={styles.subtitle}>
+  Completed: {tasks.filter((task) => task.completed).length} / {tasks.length}
+</Text>
 
         {loading ? (
           <ActivityIndicator size="large" color="#2563EB" />
