@@ -152,6 +152,29 @@ if (isDuplicate) {
       ]
     );
   };
+const clearAllTasks = () => {
+  if (tasks.length === 0) {
+    Alert.alert('No Tasks', 'There are no tasks to clear.');
+    return;
+  }
+
+  Alert.alert(
+    'Clear All Tasks',
+    'Are you sure you want to delete all tasks?',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Clear All',
+        style: 'destructive',
+        onPress: async () => {
+          await saveTasks([]);
+          setTaskInput('');
+          setEditingId(null);
+        },
+      },
+    ]
+  );
+};
 
   // Select a task for editing
   const startEditing = (task: Task) => {
@@ -240,29 +263,39 @@ if (isDuplicate) {
           </Pressable>
         )}
 
-        <Text style={styles.listHeading}>
-          My Tasks ({tasks.length})
-        </Text>
-        <Text style={styles.subtitle}>
+          <View style={styles.listHeader}>
+  <Text style={styles.listHeading}>
+    My Tasks ({tasks.length})
+  </Text>
+
+  <Pressable
+    style={styles.clearButton}
+    onPress={clearAllTasks}
+  >
+    <Text style={styles.buttonText}>Clear All</Text>
+  </Pressable>
+</View>
+
+<Text style={styles.subtitle}>
   Completed: {tasks.filter((task) => task.completed).length} / {tasks.length}
 </Text>
 
-        {loading ? (
-          <ActivityIndicator size="large" color="#2563EB" />
-        ) : (
-          <FlatList
-            data={tasks}
-            keyExtractor={(item) => item.id}
-            renderItem={renderTask}
-            ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>📝</Text>
-            <Text style={styles.emptyText}>
-            No tasks yet. Add your first task!
-          </Text>
-          </View>
-           }
-          />
+{loading ? (
+  <ActivityIndicator size="large" color="#2563EB" />
+) : (
+  <FlatList
+    data={tasks}
+    keyExtractor={(item) => item.id}
+    renderItem={renderTask}
+    ListEmptyComponent={
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyIcon}>📝</Text>
+        <Text style={styles.emptyText}>
+          No tasks yet. Add your first task!
+        </Text>
+      </View>
+    
+}/>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -323,6 +356,17 @@ const styles = StyleSheet.create({
     color: '#1E293B',
     marginVertical: 15,
   },
+  listHeader: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+},
+
+clearButton: {
+  backgroundColor: '#DC2626',
+  padding: 9,
+  borderRadius: 7,
+},
   taskItem: {
     flexDirection: 'row',
     alignItems: 'center',
