@@ -1,98 +1,355 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+// Task data structure
+interface Task {
+  id: string;
+  title: string;
+  completed: boolean;
 }
 
+// Storage key
+const STORAGE_KEY = 'MY_TODO_TASKS';
+
 export default function HomeScreen() {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [taskInput, setTaskInput] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // READ: Load saved tasks when the screen first opens
+  useEffect(() => {
+    const loadTasks = async () => {
+      try {
+        const savedTasks = await AsyncStorage.getItem(STORAGE_KEY);
+
+        if (savedTasks !== null) {
+          const parsedTasks: Task[] = JSON.parse(savedTasks);
+          setTasks(parsedTasks);
+        }
+      } catch (error) {
+        console.error('Error loading tasks:', error);
+        Alert.alert('Error', 'Unable to load saved tasks.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadTasks();
+  }, []);
+
+  // Save tasks to AsyncStorage and update the UI
+  const saveTasks = async (updatedTasks: Task[]) => {
+    try {
+      await AsyncStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(updatedTasks)
+      );
+
+      setTasks(updatedTasks);
+    } catch (error) {
+      console.error('Error saving tasks:', error);
+      Alert.alert('Error', 'Unable to save tasks.');
+    }
+  };
+
+  // CREATE: Add a new task
+  const addTask = async () => {
+    const trimmedInput = taskInput.trim();
+
+    if (!trimmedInput) {
+      Alert.alert('Empty Task', 'Please enter a task first.');
+      return;
+    }
+
+    const newTask: Task = {
+      id: Date.now().toString(),
+      title: trimmedInput,
+      completed: false,
+    };
+
+    await saveTasks([...tasks, newTask]);
+    setTaskInput('');
+  };
+
+  // UPDATE: Edit an existing task
+  const updateTask = async () => {
+    const trimmedInput = taskInput.trim();
+
+    if (!trimmedInput) {
+      Alert.alert('Empty Task', 'Please enter a task.');
+      return;
+    }
+
+    const updatedTasks = tasks.map((task) =>
+      task.id === editingId
+        ? { ...task, title: trimmedInput }
+        : task
+    );
+
+    await saveTasks(updatedTasks);
+    setTaskInput('');
+    setEditingId(null);
+  };
+
+  // UPDATE: Mark a task as completed or incomplete
+  const toggleTask = async (id: string) => {
+    const updatedTasks = tasks.map((task) =>
+      task.id === id
+        ? { ...task, completed: !task.completed }
+        : task
+    );
+
+    await saveTasks(updatedTasks);
+  };
+
+  // DELETE: Remove a task
+  const deleteTask = (id: string) => {
+    Alert.alert(
+      'Delete Task',
+      'Are you sure you want to delete this task?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            const updatedTasks = tasks.filter(
+              (task) => task.id !== id
+            );
+
+            await saveTasks(updatedTasks);
+
+            if (editingId === id) {
+              setTaskInput('');
+              setEditingId(null);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  // Select a task for editing
+  const startEditing = (task: Task) => {
+    setTaskInput(task.title);
+    setEditingId(task.id);
+  };
+
+  // Cancel editing
+  const cancelEditing = () => {
+    setTaskInput('');
+    setEditingId(null);
+  };
+
+  // Display each task
+  const renderTask = ({ item }: { item: Task }) => (
+    <View style={styles.taskItem}>
+      <Pressable
+        style={styles.taskContent}
+        onPress={() => toggleTask(item.id)}
+      >
+        <Text style={styles.checkIcon}>
+          {item.completed ? '☑' : '☐'}
+        </Text>
+
+        <Text
+          style={[
+            styles.taskTitle,
+            item.completed && styles.completedTask,
+          ]}
+        >
+          {item.title}
+        </Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.editButton}
+        onPress={() => startEditing(item)}
+      >
+        <Text style={styles.buttonText}>Edit</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.deleteButton}
+        onPress={() => deleteTask(item.id)}
+      >
+        <Text style={styles.buttonText}>Delete</Text>
+      </Pressable>
+    </View>
+  );
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.header}>
+          <Text style={styles.heading}>My To-Do List</Text>
+          <Text style={styles.subtitle}>
+            Organize your tasks and stay productive.
+          </Text>
+        </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+        <View style={styles.inputContainer}>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your task..."
+            value={taskInput}
+            onChangeText={setTaskInput}
+            maxLength={100}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+          <Pressable
+            style={styles.addButton}
+            onPress={editingId ? updateTask : addTask}
+          >
+            <Text style={styles.buttonText}>
+              {editingId ? 'Update' : 'Add'}
+            </Text>
+          </Pressable>
+        </View>
+
+        {editingId !== null && (
+          <Pressable onPress={cancelEditing}>
+            <Text style={styles.cancelText}>Cancel editing</Text>
+          </Pressable>
+        )}
+
+        <Text style={styles.listHeading}>
+          My Tasks ({tasks.length})
+        </Text>
+
+        {loading ? (
+          <ActivityIndicator size="large" color="#2563EB" />
+        ) : (
+          <FlatList
+            data={tasks}
+            keyExtractor={(item) => item.id}
+            renderItem={renderTask}
+            ListEmptyComponent={
+              <Text style={styles.emptyText}>
+                No tasks yet. Add your first task!
+              </Text>
+            }
+          />
+        )}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
+    backgroundColor: '#F5F7FB',
+    padding: 16,
+  },
+  header: {
+    marginTop: 20,
+    marginBottom: 25,
+  },
+  heading: {
+    fontSize: 30,
+    fontWeight: 'bold',
+    color: '#1E293B',
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#64748B',
+    marginTop: 5,
+  },
+  inputContainer: {
     flexDirection: 'row',
+    gap: 10,
+    marginBottom: 15,
   },
-  safeArea: {
+  input: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 16,
   },
-  heroSection: {
-    alignItems: 'center',
+  addButton: {
+    backgroundColor: '#2563EB',
+    paddingHorizontal: 20,
     justifyContent: 'center',
+    borderRadius: 10,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+  },
+  cancelText: {
+    color: '#DC2626',
+    marginBottom: 15,
+  },
+  listHeading: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1E293B',
+    marginVertical: 15,
+  },
+  taskItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 10,
+    gap: 8,
+  },
+  taskContent: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  title: {
+  checkIcon: {
+    fontSize: 23,
+    color: '#2563EB',
+  },
+  taskTitle: {
+    flex: 1,
+    fontSize: 15,
+    color: '#334155',
+  },
+  completedTask: {
+    textDecorationLine: 'line-through',
+    color: '#94A3B8',
+  },
+  editButton: {
+    backgroundColor: '#0D9488',
+    padding: 9,
+    borderRadius: 7,
+  },
+  deleteButton: {
+    backgroundColor: '#DC2626',
+    padding: 9,
+    borderRadius: 7,
+  },
+  emptyText: {
     textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+    color: '#94A3B8',
+    marginTop: 30,
+    fontSize: 15,
   },
 });
