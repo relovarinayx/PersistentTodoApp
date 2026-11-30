@@ -95,15 +95,8 @@ export default function HomeScreen() {
   setTaskInput('');
 };
   // UPDATE: Edit an existing task
-  const updateTask = async () => {
-    const trimmedInput = taskInput.trim();
-
-    if (!trimmedInput) {
-      Alert.alert('Empty Task', 'Please enter a task.');
-      return;
-    }
-
-    const updateTask = async () => {
+  // UPDATE: Edit an existing task
+const updateTask = async () => {
   const trimmedInput = taskInput.trim();
 
   if (!trimmedInput) {
@@ -279,7 +272,17 @@ const clearAllTasks = () => {
           <Pressable onPress={cancelEditing}>
             <Text style={styles.cancelText}>Cancel editing</Text>
           </Pressable>
-        )}
+        )}{editingId !== null && (
+  <View style={styles.editingContainer}>
+    <Text style={styles.editingText}>
+      Editing: {tasks.find((task) => task.id === editingId)?.title}
+    </Text>
+
+    <Pressable onPress={cancelEditing}>
+      <Text style={styles.cancelText}>Cancel editing</Text>
+    </Pressable>
+  </View>
+)}
 
           <View style={styles.listHeader}>
   <Text style={styles.listHeading}>
@@ -437,5 +440,17 @@ emptyIcon: {
     color: '#94A3B8',
     marginTop: 30,
     fontSize: 15,
-  },
+  },editingContainer: {
+  backgroundColor: '#DBEAFE',
+  padding: 10,
+  borderRadius: 8,
+  marginBottom: 15,
+},
+
+editingText: {
+  color: '#1D4ED8',
+  fontWeight: 'bold',
+  marginBottom: 8,
+},
+
 });
