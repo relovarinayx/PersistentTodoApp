@@ -312,17 +312,18 @@ const clearAllTasks = () => {
       <View style={styles.emptyContainer}>
         <Text style={styles.emptyIcon}>📝</Text>
         <Text style={styles.emptyText}>
-          No tasks yet. Add your first task!
+          {tasks.length === 0
+            ? 'No tasks yet. Add your first task!'
+            : 'No tasks to display.'}
         </Text>
       </View>
-    
-}/>
-        )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
+    }
+  />
+)}
+</KeyboardAvoidingView>
+</SafeAreaView>
+);
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
