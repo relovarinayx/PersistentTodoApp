@@ -69,23 +69,31 @@ export default function HomeScreen() {
 
   // CREATE: Add a new task
   const addTask = async () => {
-    const trimmedInput = taskInput.trim();
+  const trimmedInput = taskInput.trim();
 
-    if (!trimmedInput) {
-      Alert.alert('Empty Task', 'Please enter a task first.');
-      return;
-    }
+  if (!trimmedInput) {
+    Alert.alert('Empty Task', 'Please enter a task first.');
+    return;
+  }
 
-    const newTask: Task = {
-      id: Date.now().toString(),
-      title: trimmedInput,
-      completed: false,
-    };
+  const isDuplicate = tasks.some(
+    (task) => task.title.toLowerCase() === trimmedInput.toLowerCase()
+  );
 
-    await saveTasks([...tasks, newTask]);
-    setTaskInput('');
+  if (isDuplicate) {
+    Alert.alert('Duplicate Task', 'This task already exists.');
+    return;
+  }
+
+  const newTask: Task = {
+    id: Date.now().toString(),
+    title: trimmedInput,
+    completed: false,
   };
 
+  await saveTasks([...tasks, newTask]);
+  setTaskInput('');
+};
   // UPDATE: Edit an existing task
   const updateTask = async () => {
     const trimmedInput = taskInput.trim();
@@ -95,25 +103,35 @@ export default function HomeScreen() {
       return;
     }
 
-    const isDuplicate = tasks.some(
-  (task) => task.title.toLowerCase() === trimmedInput.toLowerCase()
-);
+    const updateTask = async () => {
+  const trimmedInput = taskInput.trim();
 
-if (isDuplicate) {
-  Alert.alert('Duplicate Task', 'This task already exists.');
-  return;
-}
+  if (!trimmedInput) {
+    Alert.alert('Empty Task', 'Please enter a task.');
+    return;
+  }
 
-    const updatedTasks = tasks.map((task) =>
-      task.id === editingId
-        ? { ...task, title: trimmedInput }
-        : task
-    );
+  const isDuplicate = tasks.some(
+    (task) =>
+      task.id !== editingId &&
+      task.title.toLowerCase() === trimmedInput.toLowerCase()
+  );
 
-    await saveTasks(updatedTasks);
-    setTaskInput('');
-    setEditingId(null);
-  };
+  if (isDuplicate) {
+    Alert.alert('Duplicate Task', 'This task already exists.');
+    return;
+  }
+
+  const updatedTasks = tasks.map((task) =>
+    task.id === editingId
+      ? { ...task, title: trimmedInput }
+      : task
+  );
+
+  await saveTasks(updatedTasks);
+  setTaskInput('');
+  setEditingId(null);
+};
 
   // UPDATE: Mark a task as completed or incomplete
   const toggleTask = async (id: string) => {
