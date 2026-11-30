@@ -95,6 +95,15 @@ export default function HomeScreen() {
       return;
     }
 
+    const isDuplicate = tasks.some(
+  (task) => task.title.toLowerCase() === trimmedInput.toLowerCase()
+);
+
+if (isDuplicate) {
+  Alert.alert('Duplicate Task', 'This task already exists.');
+  return;
+}
+
     const updatedTasks = tasks.map((task) =>
       task.id === editingId
         ? { ...task, title: trimmedInput }
