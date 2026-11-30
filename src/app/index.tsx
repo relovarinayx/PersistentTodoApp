@@ -246,10 +246,13 @@ export default function HomeScreen() {
             keyExtractor={(item) => item.id}
             renderItem={renderTask}
             ListEmptyComponent={
-              <Text style={styles.emptyText}>
-                No tasks yet. Add your first task!
-              </Text>
-            }
+            <View style={styles.emptyContainer}>
+            <Text style={styles.emptyIcon}>📝</Text>
+            <Text style={styles.emptyText}>
+            No tasks yet. Add your first task!
+          </Text>
+          </View>
+           }
           />
         )}
       </KeyboardAvoidingView>
@@ -349,6 +352,15 @@ const styles = StyleSheet.create({
     padding: 9,
     borderRadius: 7,
   },
+  emptyContainer: {
+  alignItems: 'center',
+  marginTop: 30,
+},
+
+emptyIcon: {
+  fontSize: 40,
+  marginBottom: 10,
+},
   emptyText: {
     textAlign: 'center',
     color: '#94A3B8',
