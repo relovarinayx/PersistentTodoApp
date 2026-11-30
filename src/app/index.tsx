@@ -30,6 +30,13 @@ export default function HomeScreen() {
   const [taskInput, setTaskInput] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
+
+  const filteredTasks = tasks.filter((task) => {
+  if (filter === 'pending') return !task.completed;
+  if (filter === 'completed') return task.completed;
+  return true;
+});
 
   // READ: Load saved tasks when the screen first opens
   useEffect(() => {
@@ -268,11 +275,8 @@ const clearAllTasks = () => {
           </Pressable>
         </View>
 
-        {editingId !== null && (
-          <Pressable onPress={cancelEditing}>
-            <Text style={styles.cancelText}>Cancel editing</Text>
-          </Pressable>
-        )}{editingId !== null && (
+      
+      {editingId !== null && (
   <View style={styles.editingContainer}>
     <Text style={styles.editingText}>
       Editing: {tasks.find((task) => task.id === editingId)?.title}
@@ -284,7 +288,7 @@ const clearAllTasks = () => {
   </View>
 )}
 
-          <View style={styles.listHeader}>
+         <View style={styles.listHeader}>
   <Text style={styles.listHeading}>
     My Tasks ({tasks.length})
   </Text>
@@ -297,6 +301,28 @@ const clearAllTasks = () => {
   </Pressable>
 </View>
 
+<View style={styles.filterContainer}>
+  {(['all', 'pending', 'completed'] as const).map((item) => (
+    <Pressable
+      key={item}
+      style={[
+        styles.filterButton,
+        filter === item && styles.activeFilterButton,
+      ]}
+      onPress={() => setFilter(item)}
+    >
+      <Text
+        style={[
+          styles.filterText,
+          filter === item && styles.activeFilterText,
+        ]}
+      >
+        {item.charAt(0).toUpperCase() + item.slice(1)}
+      </Text>
+    </Pressable>
+  ))}
+</View>
+
 <Text style={styles.subtitle}>
   Completed: {tasks.filter((task) => task.completed).length} / {tasks.length}
 </Text>
@@ -305,7 +331,7 @@ const clearAllTasks = () => {
   <ActivityIndicator size="large" color="#2563EB" />
 ) : (
   <FlatList
-    data={tasks}
+    data={filteredTasks}
     keyExtractor={(item) => item.id}
     renderItem={renderTask}
     ListEmptyComponent={
@@ -318,12 +344,13 @@ const clearAllTasks = () => {
         </Text>
       </View>
     }
-  />
+    />
 )}
 </KeyboardAvoidingView>
 </SafeAreaView>
 );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -452,6 +479,32 @@ editingText: {
   color: '#1D4ED8',
   fontWeight: 'bold',
   marginBottom: 8,
+},
+filterContainer: {
+  flexDirection: 'row',
+  gap: 10,
+  marginBottom: 15,
+},
+
+filterButton: {
+  flex: 1,
+  paddingVertical: 10,
+  borderRadius: 8,
+  backgroundColor: '#E2E8F0',
+  alignItems: 'center',
+},
+
+activeFilterButton: {
+  backgroundColor: '#2563EB',
+},
+
+filterText: {
+  color: '#475569',
+  fontWeight: '600',
+},
+
+activeFilterText: {
+  color: '#FFFFFF',
 },
 
 });
